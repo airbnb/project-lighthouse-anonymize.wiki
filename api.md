@@ -617,6 +617,15 @@ constrained to [0,1], making it more interpretable and comparable across columns
 * **Return type:**
   Tuple[Dict[str, float], Dict[str, float]]
 
+### Notes
+
+A numerical QID whose original values are all NaN in the non-suppressed
+records has an undefined perimeter (range), so RILM is undefined for it.
+Such QIDs are omitted from the numerical result dictionary entirely rather
+than mapped to NaN: the QID carries no information to lose, and downstream
+threshold checks treat a missing metric as passing while treating a NaN
+metric as failing.
+
 #### SEE ALSO
 [`compute_revised_information_loss_metric_categoricals`](#project_lighthouse_anonymize.data_quality_metrics.rilm_ilm.compute_revised_information_loss_metric_categoricals)
 : Compute RILM for categorical QIDs
@@ -3491,10 +3500,10 @@ perturbation of sensitive attribute values.
 This is an internal implementation function. For external use, please use
 project_lighthouse_anonymize.wrappers.p_sensitize instead.
 
-The function first checks if the dataset is already p-sensitive k-anonymous.
-If not, it processes each equivalence class to ensure it has at least p
-distinct sensitive values by replacing some values with alternatives from
-the sens_attr_value_to_prob dictionary.
+The function first checks if the dataset is already p-sensitive k-anonymous,
+returning early if so. If not, it processes each equivalence class to ensure
+it has at least p distinct sensitive values by replacing some values with
+alternatives from the sens_attr_value_to_prob dictionary.
 
 ## Pandas Utilities
 
