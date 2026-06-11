@@ -35,7 +35,7 @@ production use cases, please use the default CoreMondrian implementation.
     algorithm; -1.0 means only the first appropriate cut choice will
     be considered
   * **rilm_score_epsilon_partition_size_cutoff** (`float`) – Multiple appropriate cut choices will only be considered if within
-    rilm_score_epsilon AND the partition size is <= input size \*
+    rilm_score_epsilon AND the partition size is >= input size \*
     this cutoff value
   * **complex_numerical_cut_points_modes** (`bool`) – Whether to use a simple (single cut point) or complex (multiple cut
     points) approach for numerical cuts
@@ -165,6 +165,13 @@ The scoring uses a piecewise sigmoid function to:
 
 The sigmoid parameters have been tuned to provide appropriate sensitivity
 at different threshold levels.
+
+A NaN threshold disables its metric (consistent with
+check_dq_meets_minimum_thresholds). A NaN metric value against a non-NaN
+threshold contributes -2 \* minimum_dq, strictly worse than any measurable
+value for that metric, so the total score stays comparable across runs
+instead of becoming NaN, which would make selection among runs
+order-dependent.
 
 ### project_lighthouse_anonymize.select_best_run(dq_metrics_arr: list[dict[str, float]], dq_metric_to_minimum_dq: dict[str, float] | None = None)
 
@@ -711,7 +718,8 @@ Special cases handled:
 
 - If the QID value is NaN: Returns NOT_DEFINED_NA
 - If the root geometric size is NaN: Returns NOT_DEFINED_NA
-- If the root geometric size is 0: Returns 0.0 (avoids division by zero)
+- If the root geometric size is 0: Returns 1.0 (a zero-perimeter domain has
+  no information to lose; this also avoids division by zero)
 
 The function raises a ValueError if the QID value cannot be found in the
 generalization tree.
@@ -791,9 +799,26 @@ to [0, 1]. Higher values indicate greater diversity of sensitive values within
 equivalence classes, which provides stronger privacy protection and lower
 disclosure risk.
 
-The l-diversity value for an equivalence class is computed as:
-l = -sum(p_i \* log(p_i))
-where p_i is the proportion of records having the ith value of the sensitive attribute.
+The value computed for an equivalence class is the entropy of its sensitive
+attribute distribution:
+-sum(p_i \* log(p_i))
+where p_i is the proportion of records having the ith value of the sensitive
+attribute, summed over the values present in the class. Per Definition 4.1
+a table is entropy l-diverse when this entropy is >= log(l) for every
+equivalence class, so the returned quantity is log(l), not l.
+
+If no QIDs are provided, the entire dataframe is treated as a single
+equivalence class, consistent with calculate_p_k.
+
+Records with a NaN sensitive value are excluded from the proportions. An
+equivalence class with no non-NaN sensitive values has undefined entropy and
+is excluded from the aggregation; if every class is excluded, all three
+return values are NaN.
+
+* **Raises:**
+  **ValueError** – If any QID or sensitive attribute column has a categorical dtype.
+      Use project_lighthouse_anonymize.wrappers.dtype_conversion.
+      convert_categorical_to_object() to convert categorical columns first.
 
 ### References
 
@@ -837,12 +862,16 @@ attribute (measuring attribute disclosure risk).
     : Lower p values indicate higher attribute disclosure risk.
       None if sens_attr is not provided.
   - k: The minimum number of records in any equivalence class. Lower k values
-    : indicate higher re-identification disclosure risk.
-      Can be None in edge cases handled by callers.
+    : indicate higher re-identification disclosure risk. Typed Optional for
+      API compatibility, but always an int for the non-empty input this
+      function requires.
 * **Return type:**
   Tuple[Optional[int], Optional[int]]
 * **Raises:**
-  **ValueError** – If input_df is empty or if any provided column names don’t exist in input_df.
+  **ValueError** – If input_df is empty, if any provided column names don’t exist in input_df,
+      or if any QID or sensitive attribute column has a categorical dtype.
+      Use project_lighthouse_anonymize.wrappers.dtype_conversion.
+      convert_categorical_to_object() to convert categorical columns first.
 
 ### Notes
 
@@ -878,8 +907,8 @@ Bases: `object`
 A simplified implementation of concurrent.futures.Future interface.
 
 This class provides a minimal implementation of the Future interface
-that executes the function in-process when result() is called, rather
-than executing in a separate process or thread.
+that executes the function in-process when result() is first called,
+rather than executing in a separate process or thread.
 
 * **Parameters:**
   * **func** (`Callable`[`...`, `Any`]) – The function to execute
@@ -897,12 +926,20 @@ Placeholder implementation of Future.cancel().
 
 #### result()
 
-Execute the function and return its result.
+Execute the function on the first call and return its (cached) result.
+
+Like concurrent.futures.Future, the function is executed exactly once:
+subsequent calls return the cached result, and an exception raised by
+the first call is cached and re-raised by subsequent calls. Re-executing
+would evaluate against the current state of shared arguments, which may
+have been mutated since the first call.
 
 * **Returns:**
   The result of calling the function with the provided arguments
 * **Return type:**
   Any
+* **Raises:**
+  **Exception** – The exception raised by the function, on every call
 
 ### project_lighthouse_anonymize.futures.make_future(executor: ProcessPoolExecutor | None, func: Callable[[...], Any], \*args: Any, \*\*kwargs: Any)
 
@@ -1037,8 +1074,20 @@ deserialization from saved configurations.
 ### Notes
 
 This method completely replaces the current tree structure with the one
-defined in the input dictionary. It also loads all precomputed mappings
-for efficiency.
+defined in the input dictionary. The input dictionary is not modified, so
+it can be used to construct multiple trees.
+
+All lookup maps are rebuilt from the loaded nodes rather than loaded
+directly from the serialized maps in the dictionary. The node structure
+in the dictionary is the authoritative source of truth; the serialized
+maps are present only as a performance hint and are not read back. This
+also avoids a JSON limitation: JSON stringifies all dict keys, so
+value-keyed maps serialized with non-string node values (e.g., integer
+zip codes) would lose lookup semantics if loaded directly.
+
+* **Raises:**
+  **ValueError** – If two leaves share the same value (see
+      update_lowest_node_with_descendant_leaves_if).
 
 #### get_geometric_size(node: Node)
 
@@ -1164,6 +1213,10 @@ be used to persist the tree or transmit it across services.
 This method also updates all internal mappings to ensure the serialized
 tree includes the most up-to-date information.
 
+* **Raises:**
+  **ValueError** – If two leaves share the same value (see
+      update_lowest_node_with_descendant_leaves_if).
+
 #### trim_to_values_needed(values: set[Any])
 
 Create a new tree containing only nodes needed for the specified values.
@@ -1229,6 +1282,11 @@ get_lowest_node_with_descendant_leaves().
   True if the mapping was updated, False if it was already populated
 * **Return type:**
   bool
+* **Raises:**
+  **ValueError** – If two leaves share the same value. The value-to-leaf mapping must
+      be a function: a silent last-one-wins collision would produce wrong
+      lowest-common-ancestor results and overlapping partitions when
+      cutting on the gtree.
 
 ### *class* project_lighthouse_anonymize.gtrees.GTreeData(geometric_size)
 
@@ -1314,8 +1372,20 @@ deserialization from saved configurations.
 ### Notes
 
 This method completely replaces the current tree structure with the one
-defined in the input dictionary. It also loads all precomputed mappings
-for efficiency.
+defined in the input dictionary. The input dictionary is not modified, so
+it can be used to construct multiple trees.
+
+All lookup maps are rebuilt from the loaded nodes rather than loaded
+directly from the serialized maps in the dictionary. The node structure
+in the dictionary is the authoritative source of truth; the serialized
+maps are present only as a performance hint and are not read back. This
+also avoids a JSON limitation: JSON stringifies all dict keys, so
+value-keyed maps serialized with non-string node values (e.g., integer
+zip codes) would lose lookup semantics if loaded directly.
+
+* **Raises:**
+  **ValueError** – If two leaves share the same value (see
+      update_lowest_node_with_descendant_leaves_if).
 
 #### remove_node(identifier: str)
 
@@ -1387,6 +1457,11 @@ get_lowest_node_with_descendant_leaves().
   True if the mapping was updated, False if it was already populated
 * **Return type:**
   bool
+* **Raises:**
+  **ValueError** – If two leaves share the same value. The value-to-leaf mapping must
+      be a function: a silent last-one-wins collision would produce wrong
+      lowest-common-ancestor results and overlapping partitions when
+      cutting on the gtree.
 
 ### project_lighthouse_anonymize.gtrees.generate_config_file(gtree: [GTree](#project_lighthouse_anonymize.gtrees.GTree), filename: str | None = None)
 
@@ -3070,11 +3145,7 @@ All generated cut choices are then sorted by their RILM score (lower is better).
 
 If dynamic breakout is enabled (i.e., self.qid_to_breakout_score is not None),
 the sorted cut choices are further filtered. Each CutChoice’s score is
-compared against a breakout threshold.
-
-Note: In the current implementation, the breakout score used for comparison is
-based on the last QID processed in the outer loop, not on each cut choice’s QID.
-This may lead to unexpected behavior when yielding cut choices.
+compared against the breakout threshold of that cut choice’s QID.
 
 Args:
 : nid: Node identifier, primarily used for logging purposes.
@@ -3957,6 +4028,23 @@ Partition with valid columns ['B']:
 2 NaN  3.0  3
 ```
 
+### project_lighthouse_anonymize.utils.nan_safe_cut_score_sort_key(score: tuple[float, float])
+
+Map a proposed cut score tuple to a NaN-safe sort key.
+
+Proposed cut scores are (score_1, score_2) tuples where lower is better and
+score_1 is NaN when the scored partition has no variance. NaN never compares
+less-than, so comparing or sorting raw tuples lets a NaN-scored cut block
+finite-scored cuts (and violates strict weak ordering in sorted()). Mapping
+NaN to +inf orders NaN scores as worst.
+
+* **Parameters:**
+  **score** (`tuple`[`float`, `float`]) – A proposed cut score tuple, possibly containing NaN components.
+* **Returns:**
+  The score tuple with NaN components replaced by +inf.
+* **Return type:**
+  Tuple[float, float]
+
 ### project_lighthouse_anonymize.utils.parallelism_\_cleanup_logging(logging_listener: QueueListener, original_handlers: list[Handler], original_logging_level: int, logging_queue: Any)
 
 Clean up logging configuration after multiprocess execution.
@@ -4402,7 +4490,7 @@ production use cases, please use the default CoreMondrian implementation.
     algorithm; -1.0 means only the first appropriate cut choice will
     be considered
   * **rilm_score_epsilon_partition_size_cutoff** (`float`) – Multiple appropriate cut choices will only be considered if within
-    rilm_score_epsilon AND the partition size is <= input size \*
+    rilm_score_epsilon AND the partition size is >= input size \*
     this cutoff value
   * **complex_numerical_cut_points_modes** (`bool`) – Whether to use a simple (single cut point) or complex (multiple cut
     points) approach for numerical cuts
@@ -4546,6 +4634,13 @@ The scoring uses a piecewise sigmoid function to:
 
 The sigmoid parameters have been tuned to provide appropriate sensitivity
 at different threshold levels.
+
+A NaN threshold disables its metric (consistent with
+check_dq_meets_minimum_thresholds). A NaN metric value against a non-NaN
+threshold contributes -2 \* minimum_dq, strictly worse than any measurable
+value for that metric, so the total score stays comparable across runs
+instead of becoming NaN, which would make selection among runs
+order-dependent.
 
 ### project_lighthouse_anonymize.wrappers.shared.default_dq_metric_to_minimum_dq()
 
