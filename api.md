@@ -6,7 +6,7 @@ This page contains the API reference for the Project Lighthouse Anonymize packag
 
 These are the main functions exported by the top-level `project_lighthouse_anonymize` module.
 
-### project_lighthouse_anonymize.k_anonymize(logger: Logger, input_df: DataFrame, qids: list[str], k: int, qid_to_gtree: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], id_col: str, exclude_qids: list[str] | None = None, rnd_mode: bool = False, dq_metric_to_minimum_dq: dict[str, float] | None = None, rilm_score_epsilon: float = 0.05, rilm_score_epsilon_partition_size_cutoff: float = 0.9, complex_numerical_cut_points_modes: bool = False, dynamic_breakout_rilm_multiplier: float | None = None, parallelism: int | None = 10, anonymize_callbacks: [AnonymizeCallbacks](#project_lighthouse_anonymize.utils.AnonymizeCallbacks) | None = None, timeout_s: int | None = None, use_original_mondrian: bool = False, recursive_partition_size_cutoff: int = 1000)
+### project_lighthouse_anonymize.k_anonymize(logger: Logger, input_df: DataFrame, qids: list[str], k: int, qid_to_gtree: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], id_col: str, exclude_qids: Optional[list[str]] = None, rnd_mode: bool = False, dq_metric_to_minimum_dq: Optional[dict[str, float]] = None, rilm_score_epsilon: float = 0.05, rilm_score_epsilon_partition_size_cutoff: float = 0.9, complex_numerical_cut_points_modes: bool = False, dynamic_breakout_rilm_multiplier: Optional[float] = None, parallelism: Optional[int] = 10, anonymize_callbacks: Optional[[AnonymizeCallbacks](#project_lighthouse_anonymize.utils.AnonymizeCallbacks)] = None, timeout_s: Optional[int] = None, use_original_mondrian: bool = False, recursive_partition_size_cutoff: int = 1000)
 
 Apply k-anonymity to an input dataframe.
 
@@ -67,7 +67,7 @@ instead of the standard Mondrian implementation. Note that OriginalMondrian only
 supports numerical QIDs and uses microaggregation (averaging) instead of range-based
 generalization.
 
-### project_lighthouse_anonymize.p_sensitize(logger: Logger, input_df: DataFrame, qids: list[str], sens_attr_col: str, target_p: int, target_k: int, sens_attr_value_to_prob: dict[str, float], seed: int | None = None, parallelism: int | None = 10, id_col: str | None = None, rnd_metrics: bool = False)
+### project_lighthouse_anonymize.p_sensitize(logger: Logger, input_df: DataFrame, qids: list[str], sens_attr_col: str, target_p: int, target_k: int, sens_attr_value_to_prob: dict[str, float], seed: Optional[int] = None, parallelism: Optional[int] = 10, id_col: Optional[str] = None, rnd_metrics: bool = False)
 
 Apply p-sensitive k-anonymity to an input dataframe.
 
@@ -110,7 +110,7 @@ classes that don’t meet the p requirement, using a controlled perturbation
 approach that maintains statistical properties based on the provided
 probability distribution.
 
-### project_lighthouse_anonymize.check_dq_meets_minimum_thresholds(dq_metrics: dict[str, float], dq_metric_to_minimum_dq: dict[str, float] | None = None)
+### project_lighthouse_anonymize.check_dq_meets_minimum_thresholds(dq_metrics: dict[str, float], dq_metric_to_minimum_dq: Optional[dict[str, float]] = None)
 
 Check if data quality metrics meet minimum threshold requirements.
 
@@ -139,7 +139,7 @@ When a threshold is NaN, that check is effectively disabled.
 TODO(Later): Improve error messages to show original metric names instead of
 aggregated names like “rilm_categorical_\_minimum” when possible.
 
-### project_lighthouse_anonymize.compute_score(dq_metrics: dict[str, float], dq_metric_to_minimum_dq: dict[str, float] | None = None)
+### project_lighthouse_anonymize.compute_score(dq_metrics: dict[str, float], dq_metric_to_minimum_dq: Optional[dict[str, float]] = None)
 
 Calculate a quality score for an anonymization result.
 
@@ -173,7 +173,7 @@ value for that metric, so the total score stays comparable across runs
 instead of becoming NaN, which would make selection among runs
 order-dependent.
 
-### project_lighthouse_anonymize.select_best_run(dq_metrics_arr: list[dict[str, float]], dq_metric_to_minimum_dq: dict[str, float] | None = None)
+### project_lighthouse_anonymize.select_best_run(dq_metrics_arr: list[dict[str, float]], dq_metric_to_minimum_dq: Optional[dict[str, float]] = None)
 
 Select the best anonymization run from multiple candidates based on data quality.
 
@@ -839,7 +839,7 @@ The main functionality includes:
 - Calculating k-anonymity and p-sensitive k-anonymity compliance metrics
 - Measuring disclosure risk through privacy model validation
 
-### project_lighthouse_anonymize.disclosure_risk_metrics.p_sensitive_k_anonymity.calculate_p_k(input_df: DataFrame, qids: list[str] | None = None, sens_attr: str | None = None)
+### project_lighthouse_anonymize.disclosure_risk_metrics.p_sensitive_k_anonymity.calculate_p_k(input_df: DataFrame, qids: Optional[list[str]] = None, sens_attr: Optional[str] = None)
 
 Calculate the p and k values for p-sensitive k-anonymity disclosure risk assessment.
 
@@ -900,7 +900,7 @@ Utility functions for concurrent.futures.
 This module provides utilities to work with Python’s concurrent.futures module
 for parallel and deferred execution.
 
-### *class* project_lighthouse_anonymize.futures.InProcessResult(func: Callable[[...], Any], args: tuple[Any, ...], kwargs: dict[str, Any])
+### *class* project_lighthouse_anonymize.futures.InProcessResult(func: Callable[..., Any], args: tuple[Any, ...], kwargs: dict[str, Any])
 
 Bases: `object`
 
@@ -941,7 +941,7 @@ have been mutated since the first call.
 * **Raises:**
   **Exception** – The exception raised by the function, on every call
 
-### project_lighthouse_anonymize.futures.make_future(executor: ProcessPoolExecutor | None, func: Callable[[...], Any], \*args: Any, \*\*kwargs: Any)
+### project_lighthouse_anonymize.futures.make_future(executor: Optional[ProcessPoolExecutor], func: Callable[..., Any], \*args: Any, \*\*kwargs: Any)
 
 Create a Future-like object for concurrent or deferred execution.
 
@@ -969,7 +969,7 @@ trees, which are hierarchical structures used for data anonymization and
 generalization. These trees define how specific values can be generalized into
 broader categories.
 
-### *class* project_lighthouse_anonymize.gtrees.GTree(tree: [GTree](#project_lighthouse_anonymize.gtrees.GTree) | None = None, json_obj: dict[str, Any] | None = None, identifier: str | None = None, deep: bool = True)
+### *class* project_lighthouse_anonymize.gtrees.GTree(tree: Optional[[GTree](#project_lighthouse_anonymize.gtrees.GTree)] = None, json_obj: Optional[dict[str, Any]] = None, identifier: Optional[str] = None, deep: bool = True)
 
 Bases: `Tree`
 
@@ -1021,7 +1021,7 @@ attribute of each node’s data.
 
 TODO(Later) no longer mutate in place
 
-#### create_node(value: Any, parent: Node | None = None, geometric_size: float = nan, identifier: str | None = None)
+#### create_node(value: Any, parent: Optional[Node] = None, geometric_size: float = nan, identifier: Optional[str] = None)
 
 Create a new node in the generalization tree.
 
@@ -1120,7 +1120,7 @@ the same value, the one returned is arbitrary.
 * **Return type:**
   Node or None
 
-#### get_lowest_node_with_descendant_leaves(values: set[Any], start_value: Any | None = None)
+#### get_lowest_node_with_descendant_leaves(values: set[Any], start_value: Optional[Any] = None)
 
 Find the lowest common ancestor node for a set of leaf values.
 
@@ -1181,7 +1181,7 @@ Remove a node from the tree.
 This method resets the internal mapping dictionaries since the tree
 structure has changed. These mappings will be rebuilt when needed.
 
-#### remove_subtree(nid: str, identifier: str | None = None)
+#### remove_subtree(nid: str, identifier: Optional[str] = None)
 
 Remove the subtree starting at node with given ID.
 
@@ -1296,7 +1296,7 @@ Bases: `tuple`
 
 Alias for field number 0
 
-### *class* project_lighthouse_anonymize.gtrees.ReadOnlyGTree(tree: [GTree](#project_lighthouse_anonymize.gtrees.GTree) | None = None, json_obj: dict[str, Any] | None = None)
+### *class* project_lighthouse_anonymize.gtrees.ReadOnlyGTree(tree: Optional[[GTree](#project_lighthouse_anonymize.gtrees.GTree)] = None, json_obj: Optional[dict[str, Any]] = None)
 
 Bases: [`GTree`](#project_lighthouse_anonymize.gtrees.GTree)
 
@@ -1336,7 +1336,7 @@ attribute of each node’s data.
 
 TODO(Later) no longer mutate in place
 
-#### create_node(value: Any, parent: Node | None = None, geometric_size: float = nan, identifier: str | None = None)
+#### create_node(value: Any, parent: Optional[Node] = None, geometric_size: float = nan, identifier: Optional[str] = None)
 
 Create a new node in the generalization tree.
 
@@ -1399,7 +1399,7 @@ Remove a node from the tree.
 This method resets the internal mapping dictionaries since the tree
 structure has changed. These mappings will be rebuilt when needed.
 
-#### remove_subtree(nid: str, identifier: str | None = None)
+#### remove_subtree(nid: str, identifier: Optional[str] = None)
 
 Remove the subtree starting at node with given ID.
 
@@ -1463,7 +1463,7 @@ get_lowest_node_with_descendant_leaves().
       lowest-common-ancestor results and overlapping partitions when
       cutting on the gtree.
 
-### project_lighthouse_anonymize.gtrees.generate_config_file(gtree: [GTree](#project_lighthouse_anonymize.gtrees.GTree), filename: str | None = None)
+### project_lighthouse_anonymize.gtrees.generate_config_file(gtree: [GTree](#project_lighthouse_anonymize.gtrees.GTree), filename: Optional[str] = None)
 
 Serialize a generalization tree to a JSON configuration file.
 
@@ -1543,7 +1543,7 @@ behaviors for different technical privacy models [[Bloomston2025a]](#bloomston20
 
 ### References
 
-### *class* project_lighthouse_anonymize.mondrian.core.CoreMondrian(logger: Logger, implementation: [Implementation_Base](#project_lighthouse_anonymize.mondrian.implementation.Implementation_Base), recursive_partition_size_cutoff: int, parallelism: int | None, deterministic_identifiers: bool = False, track_stats: bool = False)
+### *class* project_lighthouse_anonymize.mondrian.core.CoreMondrian(logger: Logger, implementation: [Implementation_Base](#project_lighthouse_anonymize.mondrian.implementation.Implementation_Base), recursive_partition_size_cutoff: int, parallelism: Optional[int], deterministic_identifiers: bool = False, track_stats: bool = False)
 
 Bases: `object`
 
@@ -1640,7 +1640,7 @@ The algorithm uses a hybrid recursive/queue-based approach for processing data p
 with optional parallelization for larger datasets. The implementation
 determines specific behaviors related to the technical privacy model being enforced.
 
-#### anonymize(input_df: DataFrame, qids: list[str], gtrees: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], exclude_qids: list[str], dq_metric_to_minimum_dq: dict[str, float], max_suppression_multiplier: float = 1.0, timeout_s: int | None = None, track_qid_cuts: bool = False, node_identifier_col: str | None = None)
+#### anonymize(input_df: DataFrame, qids: list[str], gtrees: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], exclude_qids: list[str], dq_metric_to_minimum_dq: dict[str, float], max_suppression_multiplier: float = 1.0, timeout_s: Optional[int] = None, track_qid_cuts: bool = False, node_identifier_col: Optional[str] = None)
 
 Anonymize a dataset using the Core Mondrian algorithm.
 
@@ -1722,7 +1722,7 @@ This method:
 The suppression budget is carefully managed across the partitioning to ensure
 that the total suppression doesn’t exceed the maximum allowed.
 
-#### make_cut_generate_final_cut(input_df: DataFrame, max_suppression_n: int, nid: str, gtrees: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], stats: [FunnelStats](#project_lighthouse_anonymize.mondrian.funnel_stats.FunnelStats) | None)
+#### make_cut_generate_final_cut(input_df: DataFrame, max_suppression_n: int, nid: str, gtrees: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], stats: Optional[[FunnelStats](#project_lighthouse_anonymize.mondrian.funnel_stats.FunnelStats)])
 
 Generate a final cut for a partition by considering possible cut choices.
 
@@ -1751,7 +1751,7 @@ two unique values for cutting, examines cut choices, proposes specific cuts,
 and evaluates their appropriateness. If no suitable cuts are found, or if cuts
 are not possible, a base case cut is generated.
 
-#### make_cut_generate_final_cut_from_proposed_cuts(input_df: DataFrame, max_suppression_n: int, nid: str, gtrees: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], proposed_cuts: list[[ProposedCut](#project_lighthouse_anonymize.mondrian.tree.ProposedCut)], stats: [FunnelStats](#project_lighthouse_anonymize.mondrian.funnel_stats.FunnelStats) | None)
+#### make_cut_generate_final_cut_from_proposed_cuts(input_df: DataFrame, max_suppression_n: int, nid: str, gtrees: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], proposed_cuts: list[[ProposedCut](#project_lighthouse_anonymize.mondrian.tree.ProposedCut)], stats: Optional[[FunnelStats](#project_lighthouse_anonymize.mondrian.funnel_stats.FunnelStats)])
 
 Generate final cuts from a list of proposed cuts.
 
@@ -1966,7 +1966,7 @@ Args:
 : qid: The quasi-identifier name under consideration
   is_categorical: Whether this QID is categorical (True) or numerical (False)
 
-#### merge(other: [FunnelStats](#project_lighthouse_anonymize.mondrian.funnel_stats.FunnelStats) | None)
+#### merge(other: Optional[[FunnelStats](#project_lighthouse_anonymize.mondrian.funnel_stats.FunnelStats)])
 
 Merge another FunnelStats object into this one.
 
@@ -2025,7 +2025,7 @@ Implementations derived from this base class can customize the anonymization beh
 by defining how cuts are chosen, validated, and scored according to the specific
 technical privacy model being enforced.
 
-### *class* project_lighthouse_anonymize.mondrian.implementation.Implementation_Base(logger: Logger, cut_choice_score_epsilon: float | None, cut_score_epsilon_partition_size_cutoff: float | None, numerical_cut_points_modes: tuple[[NumericalCutPointsMode](#project_lighthouse_anonymize.mondrian.implementation.NumericalCutPointsMode), ...])
+### *class* project_lighthouse_anonymize.mondrian.implementation.Implementation_Base(logger: Logger, cut_choice_score_epsilon: Optional[float], cut_score_epsilon_partition_size_cutoff: Optional[float], numerical_cut_points_modes: tuple[[NumericalCutPointsMode](#project_lighthouse_anonymize.mondrian.implementation.NumericalCutPointsMode), ...])
 
 Bases: `object`
 
@@ -2329,7 +2329,7 @@ The base implementation only checks if the cut produces multiple partitions
 suppresses some rows. Subclasses may implement more complex validation
 logic based on the specific privacy model requirements.
 
-#### keep_examining_cut_choices(nid: str, prior_cut_choice: [CutChoice](#project_lighthouse_anonymize.mondrian.tree.CutChoice) | None, cut_choice: [CutChoice](#project_lighthouse_anonymize.mondrian.tree.CutChoice), input_df: DataFrame)
+#### keep_examining_cut_choices(nid: str, prior_cut_choice: Optional[[CutChoice](#project_lighthouse_anonymize.mondrian.tree.CutChoice)], cut_choice: [CutChoice](#project_lighthouse_anonymize.mondrian.tree.CutChoice), input_df: DataFrame)
 
 Determine whether to continue examining additional cut choices.
 
@@ -2380,7 +2380,7 @@ The base case occurs when:
 2. No suitable cut can be found that meets privacy requirements
 3. The partition is too small to be further divided
 
-#### propose_cuts(nid: str, input_df: DataFrame, qids: list[str], gtrees: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], cut_choice: [CutChoice](#project_lighthouse_anonymize.mondrian.tree.CutChoice), stats: [FunnelStats](#project_lighthouse_anonymize.mondrian.funnel_stats.FunnelStats) | None)
+#### propose_cuts(nid: str, input_df: DataFrame, qids: list[str], gtrees: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], cut_choice: [CutChoice](#project_lighthouse_anonymize.mondrian.tree.CutChoice), stats: Optional[[FunnelStats](#project_lighthouse_anonymize.mondrian.funnel_stats.FunnelStats)])
 
 Generate proposed cuts for a given cut choice and select the best one.
 
@@ -2513,7 +2513,7 @@ The BIN_EDGES approach is only used for larger partitions (based on
 complex_numerical_cut_points_size_cutoff) and when the data has enough
 unique values to make this approach meaningful.
 
-#### *abstractmethod* propose_cuts_numerical_impl(nid: str, input_df: DataFrame, cut_choice: [CutChoice](#project_lighthouse_anonymize.mondrian.tree.CutChoice), cut: float, context: Any | None)
+#### *abstractmethod* propose_cuts_numerical_impl(nid: str, input_df: DataFrame, cut_choice: [CutChoice](#project_lighthouse_anonymize.mondrian.tree.CutChoice), cut: float, context: Optional[Any])
 
 Create partitions using a numerical cut point.
 
@@ -2798,7 +2798,7 @@ further partitioning would violate this property.
 
 ### References
 
-### *class* project_lighthouse_anonymize.mondrian.k_anonymity.Implementation_KAnonymity(logger: Logger, k: int, cut_choice_score_epsilon: float | None, cut_score_epsilon_partition_size_cutoff: float, numerical_cut_points_modes: tuple[[NumericalCutPointsMode](#project_lighthouse_anonymize.mondrian.implementation.NumericalCutPointsMode), ...], dq_metric_to_minimum_dq: dict[str, float], dynamic_breakout_rilm_multiplier: float | None)
+### *class* project_lighthouse_anonymize.mondrian.k_anonymity.Implementation_KAnonymity(logger: Logger, k: int, cut_choice_score_epsilon: Optional[float], cut_score_epsilon_partition_size_cutoff: float, numerical_cut_points_modes: tuple[[NumericalCutPointsMode](#project_lighthouse_anonymize.mondrian.implementation.NumericalCutPointsMode), ...], dq_metric_to_minimum_dq: dict[str, float], dynamic_breakout_rilm_multiplier: Optional[float])
 
 Bases: [`Implementation_RILM`](#project_lighthouse_anonymize.mondrian.rilm.Implementation_RILM)
 
@@ -2920,7 +2920,7 @@ children of that node.
 This implementation leverages the hierarchical structure of the generalization tree
 to naturally partition the data according to the taxonomy.
 
-#### propose_cuts_numerical_impl(nid: str, input_df: DataFrame, cut_choice: [CutChoice](#project_lighthouse_anonymize.mondrian.tree.CutChoice), cut: float, context: Any | None)
+#### propose_cuts_numerical_impl(nid: str, input_df: DataFrame, cut_choice: [CutChoice](#project_lighthouse_anonymize.mondrian.tree.CutChoice), cut: float, context: Optional[Any])
 
 Implement numerical cuts for k-anonymity.
 
@@ -3075,7 +3075,7 @@ allowing the selection of a domain that best fits a sub-partition’s data range
 while mitigating the influence of extreme outliers. The value 0.0 corresponds
 to using the true 0th and 100th percentiles (i.e., min/max of the initial data).
 
-### *class* project_lighthouse_anonymize.mondrian.rilm.Implementation_RILM(logger: Logger, cut_choice_score_epsilon: float | None, cut_score_epsilon_partition_size_cutoff: float, numerical_cut_points_modes: tuple[[NumericalCutPointsMode](#project_lighthouse_anonymize.mondrian.implementation.NumericalCutPointsMode), ...], dq_metric_to_minimum_dq: dict[str, float], dynamic_breakout_rilm_multiplier: float | None, numerical_rilm_domain_epsilons: tuple[float, ...] = (10.0, 1.0, 0.1, 0.01, 0.001, 0.0))
+### *class* project_lighthouse_anonymize.mondrian.rilm.Implementation_RILM(logger: Logger, cut_choice_score_epsilon: Optional[float], cut_score_epsilon_partition_size_cutoff: float, numerical_cut_points_modes: tuple[[NumericalCutPointsMode](#project_lighthouse_anonymize.mondrian.implementation.NumericalCutPointsMode), ...], dq_metric_to_minimum_dq: dict[str, float], dynamic_breakout_rilm_multiplier: Optional[float], numerical_rilm_domain_epsilons: tuple[float, ...] = (10.0, 1.0, 0.1, 0.01, 0.001, 0.0))
 
 Bases: [`Implementation_Base`](#project_lighthouse_anonymize.mondrian.implementation.Implementation_Base)
 
@@ -3178,7 +3178,7 @@ ancestor to all unique values present in the input series.
 
 #### numerical_rilm_domains *: dict[str, list[[NumericalRILM_Domain](#project_lighthouse_anonymize.mondrian.rilm.NumericalRILM_Domain)]]*
 
-#### qid_to_breakout_score *: dict[str, float] | None*
+#### qid_to_breakout_score *: Optional[dict[str, float]]*
 
 #### setup(input_df: DataFrame, qids: list[str], gtrees: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], exclude_qids: list[str])
 
@@ -3305,7 +3305,7 @@ representing different stages of processing:
 - Node_Cut: Internal nodes where cuts were made
 - Node_FinalCutData: Leaf nodes with fully anonymized data
 
-#### candidate_solution(qids: list[str], all_work_should_be_done: bool, track_cuts: bool, node_identifier_col: str | None)
+#### candidate_solution(qids: list[str], all_work_should_be_done: bool, track_cuts: bool, node_identifier_col: Optional[str])
 
 Extract the final anonymized data from the Mondrian tree.
 
@@ -3329,7 +3329,7 @@ many cuts were made on each quasi-identifier to reach each partition.
   **AssertionError** – If all_work_should_be_done is True and there is still
       deferred work remaining in the tree
 
-#### create_node(parent: Node | None, data: [NodeDataBase](#project_lighthouse_anonymize.mondrian.tree.NodeDataBase))
+#### create_node(parent: Optional[Node], data: [NodeDataBase](#project_lighthouse_anonymize.mondrian.tree.NodeDataBase))
 
 Create a Node in this MondrianTree and return it.
 
@@ -3344,7 +3344,7 @@ Notes:
 : After creation, if data is a Node_Cut, its dataframe is cleared to reduce
   memory usage since it’s only needed for node ID generation.
 
-#### generate_node_id(parent: Node | None, data: [NodeDataBase](#project_lighthouse_anonymize.mondrian.tree.NodeDataBase))
+#### generate_node_id(parent: Optional[Node], data: [NodeDataBase](#project_lighthouse_anonymize.mondrian.tree.NodeDataBase))
 
 Generate an identifier for a new MondrianTree.Node.
 
@@ -3533,7 +3533,7 @@ The implementation assumes the input dataset is already k-anonymous and
 focuses on adding the p-sensitivity property through controlled data
 modification techniques that preserve privacy while minimizing information loss.
 
-### project_lighthouse_anonymize.p_sensitize.p_sensitize(logger: Any, input_df: DataFrame, qids: list[str], sens_attr_col: str, target_p: int, target_k: int, sens_attr_value_to_prob: dict[str, float], seed: int | None = None)
+### project_lighthouse_anonymize.p_sensitize.p_sensitize(logger: Any, input_df: DataFrame, qids: list[str], sens_attr_col: str, target_p: int, target_k: int, sens_attr_value_to_prob: dict[str, float], seed: Optional[int] = None)
 
 Transform a k-anonymous dataset into a p-sensitive k-anonymous dataset.
 
@@ -4305,7 +4305,7 @@ Convert datetime column to float64 nanoseconds since epoch for anonymization.
 * **Return type:**
   Tuple[pd.DataFrame, Any]
 
-### project_lighthouse_anonymize.wrappers.dtype_conversion.convert_float_to_bool(anon_df: DataFrame, col: str, metadata: Any, rng_state: int | None = None)
+### project_lighthouse_anonymize.wrappers.dtype_conversion.convert_float_to_bool(anon_df: DataFrame, col: str, metadata: Any, rng_state: Optional[int] = None)
 
 Convert anonymized float column back to boolean using weighted coin flip.
 
@@ -4353,7 +4353,7 @@ K-anonymity wrapper functions for anonymizing data.
 This module provides k-anonymity anonymization capabilities. It contains the core
 anonymization function and all shared utilities needed for k-anonymity processing.
 
-### project_lighthouse_anonymize.wrappers.k_anonymize.anonymize(logger: Logger, input_df: DataFrame, qids: list[str], qid_to_gtree: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], id_col: str, implementation: [Implementation_Base](#project_lighthouse_anonymize.mondrian.implementation.Implementation_Base), dq_metric_to_minimum_dq: dict[str, float], exclude_qids: list[str] | None = None, rnd_mode: bool = False, parallelism: int | None = 10, anonymize_callbacks: [AnonymizeCallbacks](#project_lighthouse_anonymize.utils.AnonymizeCallbacks) | None = None, timeout_s: int | None = None, recursive_partition_size_cutoff: int = 1000)
+### project_lighthouse_anonymize.wrappers.k_anonymize.anonymize(logger: Logger, input_df: DataFrame, qids: list[str], qid_to_gtree: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], id_col: str, implementation: [Implementation_Base](#project_lighthouse_anonymize.mondrian.implementation.Implementation_Base), dq_metric_to_minimum_dq: dict[str, float], exclude_qids: Optional[list[str]] = None, rnd_mode: bool = False, parallelism: Optional[int] = 10, anonymize_callbacks: Optional[[AnonymizeCallbacks](#project_lighthouse_anonymize.utils.AnonymizeCallbacks)] = None, timeout_s: Optional[int] = None, recursive_partition_size_cutoff: int = 1000)
 
 Anonymize an input dataframe using the specified implementation.
 
@@ -4396,7 +4396,7 @@ anonymization, and metrics computation.
   **Exception** – If an error occurs or the implementation cannot meet the
       target technical privacy model requirements
 
-### project_lighthouse_anonymize.wrappers.k_anonymize.compute_anonymization_data_quality_metrics(logger: Logger, input_df: DataFrame, anon_df: DataFrame, qids: list[str], qid_to_gtree: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], id_col: str, exclude_qids: list[str], parallelism: int | None, skip_logging: bool = False, rnd_metrics: bool = False)
+### project_lighthouse_anonymize.wrappers.k_anonymize.compute_anonymization_data_quality_metrics(logger: Logger, input_df: DataFrame, anon_df: DataFrame, qids: list[str], qid_to_gtree: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], id_col: str, exclude_qids: list[str], parallelism: Optional[int], skip_logging: bool = False, rnd_metrics: bool = False)
 
 Compute comprehensive data quality and disclosure risk metrics for anonymized data.
 
@@ -4437,7 +4437,7 @@ based on settings.
 The function uses parallel processing when available to compute metrics
 efficiently. For large datasets, this can significantly improve performance.
 
-### project_lighthouse_anonymize.wrappers.k_anonymize.compute_metrics_with_callbacks(logger: Logger, input_df: DataFrame, anon_df: DataFrame, qids: list[str], qid_to_gtree: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], id_col: str, exclude_qids: list[str], parallelism: int | None, anonymize_callbacks: [AnonymizeCallbacks](#project_lighthouse_anonymize.utils.AnonymizeCallbacks) | None, rnd_metrics: bool = False)
+### project_lighthouse_anonymize.wrappers.k_anonymize.compute_metrics_with_callbacks(logger: Logger, input_df: DataFrame, anon_df: DataFrame, qids: list[str], qid_to_gtree: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], id_col: str, exclude_qids: list[str], parallelism: Optional[int], anonymize_callbacks: Optional[[AnonymizeCallbacks](#project_lighthouse_anonymize.utils.AnonymizeCallbacks)], rnd_metrics: bool = False)
 
 Compute metrics with appropriate callbacks.
 
@@ -4461,7 +4461,7 @@ This function wraps the metrics computation with the appropriate callbacks.
 * **Return type:**
   Tuple[Dict[str, float], Dict[str, float]]
 
-### project_lighthouse_anonymize.wrappers.k_anonymize.k_anonymize(logger: Logger, input_df: DataFrame, qids: list[str], k: int, qid_to_gtree: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], id_col: str, exclude_qids: list[str] | None = None, rnd_mode: bool = False, dq_metric_to_minimum_dq: dict[str, float] | None = None, rilm_score_epsilon: float = 0.05, rilm_score_epsilon_partition_size_cutoff: float = 0.9, complex_numerical_cut_points_modes: bool = False, dynamic_breakout_rilm_multiplier: float | None = None, parallelism: int | None = 10, anonymize_callbacks: [AnonymizeCallbacks](#project_lighthouse_anonymize.utils.AnonymizeCallbacks) | None = None, timeout_s: int | None = None, use_original_mondrian: bool = False, recursive_partition_size_cutoff: int = 1000)
+### project_lighthouse_anonymize.wrappers.k_anonymize.k_anonymize(logger: Logger, input_df: DataFrame, qids: list[str], k: int, qid_to_gtree: dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)], id_col: str, exclude_qids: Optional[list[str]] = None, rnd_mode: bool = False, dq_metric_to_minimum_dq: Optional[dict[str, float]] = None, rilm_score_epsilon: float = 0.05, rilm_score_epsilon_partition_size_cutoff: float = 0.9, complex_numerical_cut_points_modes: bool = False, dynamic_breakout_rilm_multiplier: Optional[float] = None, parallelism: Optional[int] = 10, anonymize_callbacks: Optional[[AnonymizeCallbacks](#project_lighthouse_anonymize.utils.AnonymizeCallbacks)] = None, timeout_s: Optional[int] = None, use_original_mondrian: bool = False, recursive_partition_size_cutoff: int = 1000)
 
 Apply k-anonymity to an input dataframe.
 
@@ -4529,7 +4529,7 @@ P-sensitive k-anonymity wrapper functions for anonymizing data.
 This module provides p-sensitive k-anonymity functionality and includes
 shared utilities needed for p-sensitive processing.
 
-### project_lighthouse_anonymize.wrappers.p_sensitize.p_sensitize(logger: Logger, input_df: DataFrame, qids: list[str], sens_attr_col: str, target_p: int, target_k: int, sens_attr_value_to_prob: dict[str, float], seed: int | None = None, parallelism: int | None = 10, id_col: str | None = None, rnd_metrics: bool = False)
+### project_lighthouse_anonymize.wrappers.p_sensitize.p_sensitize(logger: Logger, input_df: DataFrame, qids: list[str], sens_attr_col: str, target_p: int, target_k: int, sens_attr_value_to_prob: dict[str, float], seed: Optional[int] = None, parallelism: Optional[int] = 10, id_col: Optional[str] = None, rnd_metrics: bool = False)
 
 Apply p-sensitive k-anonymity to an input dataframe.
 
@@ -4579,7 +4579,7 @@ Shared utility functions for anonymization wrappers.
 This module contains utility functions that are shared across different anonymization
 types and do not depend on specific anonymization implementations.
 
-### project_lighthouse_anonymize.wrappers.shared.check_dq_meets_minimum_thresholds(dq_metrics: dict[str, float], dq_metric_to_minimum_dq: dict[str, float] | None = None)
+### project_lighthouse_anonymize.wrappers.shared.check_dq_meets_minimum_thresholds(dq_metrics: dict[str, float], dq_metric_to_minimum_dq: Optional[dict[str, float]] = None)
 
 Check if data quality metrics meet minimum threshold requirements.
 
@@ -4608,7 +4608,7 @@ When a threshold is NaN, that check is effectively disabled.
 TODO(Later): Improve error messages to show original metric names instead of
 aggregated names like “rilm_categorical_\_minimum” when possible.
 
-### project_lighthouse_anonymize.wrappers.shared.compute_score(dq_metrics: dict[str, float], dq_metric_to_minimum_dq: dict[str, float] | None = None)
+### project_lighthouse_anonymize.wrappers.shared.compute_score(dq_metrics: dict[str, float], dq_metric_to_minimum_dq: Optional[dict[str, float]] = None)
 
 Calculate a quality score for an anonymization result.
 
@@ -4673,7 +4673,7 @@ geometric sizes are set, and updating internal maps for efficient gtree use.
 * **Return type:**
   Dict[str, [GTree](#project_lighthouse_anonymize.gtrees.GTree)]
 
-### project_lighthouse_anonymize.wrappers.shared.select_best_run(dq_metrics_arr: list[dict[str, float]], dq_metric_to_minimum_dq: dict[str, float] | None = None)
+### project_lighthouse_anonymize.wrappers.shared.select_best_run(dq_metrics_arr: list[dict[str, float]], dq_metric_to_minimum_dq: Optional[dict[str, float]] = None)
 
 Select the best anonymization run from multiple candidates based on data quality.
 
